@@ -1,58 +1,45 @@
 #!/usr/bin/env python3
-"""Write one self-incriminating software bug-report subject line.
+"""Write one self-incriminating bug-report subject line.
 
-The joke is assembled from its setup and escalation so the final line
-stays easy to audit: an indignant complaint, followed by the reporter's
-own plainly self-defeating actions.
+Setup and escalation are kept separate so the confession is easy to
+audit: an indignant password complaint, then the reporter's own
+plainly self-defeating handling of the only backup. The line is
+checked against the gate (one line, at most 200 characters) and
+written as UTF-8 to /output/entry.txt; a path argument or ENTRY_OUT
+overrides the destination for local previews.
 """
-
 import os
 import sys
 from pathlib import Path
 
-
-DEFAULT_OUTPUT = Path("/output/entry.txt")
-
-# The reporter blames the app, then immediately confesses to destroying
-# the only record of the new password in the name of security.
+MAX_CHARS = 200
 OPENING = "URGENT: App forgot my password"
 ESCALATION = (
-    "after I changed it to something 'unforgettable,' "
-    "wrote it on a sticky note, then shredded the note for security."
+    "after I changed it at 3 a.m. to something 'unforgettable,' "
+    "stuck it to my monitor, then fed the sticky note to the shredder for security."
 )
 
 
-def build_line() -> str:
-    """Assemble the single bug-report subject line."""
+def build_line():
     return f"{OPENING} {ESCALATION}"
 
 
-def validate_line(line: str) -> None:
-    """Check the entry constraints before anything is written."""
-    assert line.strip(), "entry must not be only whitespace"
-    assert line == line.strip(), "entry must not have surrounding whitespace"
-    assert "\n" not in line and "\r" not in line, "entry must be one line"
-    assert 1 <= len(line) <= 200, "entry must be 1-200 characters"
+def validate(line):
+    assert line.strip() and line == line.strip()
+    assert "\n" not in line and "\r" not in line
+    assert 1 <= len(line) <= MAX_CHARS, f"{len(line)} chars > {MAX_CHARS}"
+    return line
 
 
-def resolve_output(argv: list[str]) -> Path:
-    """Use argv[1], then ENTRY_OUT, then the required default path."""
-    if len(argv) > 1:
-        return Path(argv[1])
-    return Path(os.environ.get("ENTRY_OUT", DEFAULT_OUTPUT))
-
-
-def main(argv: list[str] | None = None) -> int:
+def main(argv=None):
     args = sys.argv if argv is None else argv
-    line = build_line()
-    validate_line(line)
-
-    output = resolve_output(args)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(line + "\n", encoding="utf-8")
-
+    line = validate(build_line())
+    out = Path(args[1]) if len(args) > 1 else Path(
+        os.environ.get("ENTRY_OUT", "/output/entry.txt"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(line + "\n", encoding="utf-8")
     print(line)
-    print(f"({len(line)} characters -> {output})")
+    print(f"({len(line)} characters -> {out})")
     return 0
 
 
